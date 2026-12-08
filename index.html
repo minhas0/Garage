@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Garage</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#16181a;--mute:#6b7075;--line:#e8e8e3;--acc:#c2410c;--accink:#fff;--ok:#15803d;--warn:#d97706;--bad:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1011;--card:#171a1c;--ink:#ecedee;--mute:#8b9197;--line:#262a2d;--acc:#fb923c;--accink:#2a1004;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(150px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#title{font-size:20px;font-weight:700;letter-spacing:-.2px}
+#more{width:40px;height:40px;border-radius:50%;font-size:22px;color:var(--mute)}
+#more:active,.pn button:active{background:var(--line)}
+#sum{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+#sum .big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.unit{font-size:16px;font-weight:600;color:var(--mute)}
+.cap{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+#sum .two{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:12px}
+#sum .two b{display:block;font-size:17px}
+h3{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:22px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pad{padding:14px 16px;margin-bottom:14px}
+.due{border-left:4px solid var(--ok)}.due.warn{border-left-color:var(--warn)}.due.bad{border-left-color:var(--bad)}
+.duebig{font-size:22px;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.dot{width:34px;height:34px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--mute);flex:none}
+.row .t{flex:1;min-width:0}
+.row .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{color:var(--mute);display:block}
+.row .a{font-weight:600;font-variant-numeric:tabular-nums}
+.mh{display:flex;justify-content:space-between;padding:0 4px;margin:18px 0 6px;color:var(--mute);font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.empty{text-align:center;color:var(--mute);padding:40px 0}
+.split{display:flex;justify-content:space-between;gap:12px}
+.split span:last-child{font-weight:600;font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav .in{display:flex;width:100%;max-width:560px}
+nav button{flex:1;padding:14px 0;color:var(--mute);font-weight:600}
+nav button.on{color:var(--acc)}
+#fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(72px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--acc);color:var(--accink);font-size:30px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet[hidden]{display:none}
+.panel{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;max-height:92vh;overflow:auto}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:9px;border-radius:10px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+label.lab{display:grid;gap:4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+label.lab input{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)}
+#cost{font-size:30px;font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chips button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+#tchips{gap:6px;flex-wrap:nowrap}
+#tchips button{padding:7px 10px;font-size:15px;flex:none}
+.fl{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.fl button{flex:none}
+.btns{display:flex;gap:10px}
+.btns button{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);font-weight:600}
+.btns .primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.btns .danger{color:var(--bad)}
+.note{font-size:13px;color:var(--mute)}
+.docform{display:grid;gap:10px}.docrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}.docrow:last-child{border-bottom:0}.docmeta{flex:1;min-width:0}.docmeta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docmeta small{display:block;color:var(--mute)}.docactions{display:flex;gap:6px}.docactions button{padding:7px 9px;border:1px solid var(--line);border-radius:9px;font-size:13px}.expiry{border-left:4px solid var(--warn)}.expiry.bad{border-left-color:var(--bad)}
+.pn{display:flex;align-items:center;margin:4px 0 12px}
+.pn button{width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--mute)}
+.pn span{flex:1;text-align:center;font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div id="title">Garage</div><button id="more" aria-label="Menu">⋯</button></header>
+  <section id="sum"></section>
+  <main id="content"></main>
+</div>
+<button id="fab" aria-label="Add entry">+</button>
+<nav><div class="in"><button data-v="log">Log</button><button data-v="stats">Stats</button><button data-v="docs">Docs</button></div></nav>
+
+<div class="sheet" id="sheet" hidden><div class="panel">
+  <div class="chips" id="tchips"></div>
+  <label class="lab">Cost (₹)<input id="cost" inputmode="decimal" placeholder="0" autocomplete="off"></label>
+  <div class="grid2">
+    <label class="lab">Odometer (km)<input id="odo" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+    <label class="lab" id="litlab">Litres<input id="litres" inputmode="decimal" placeholder="optional" autocomplete="off"></label>
+  </div>
+  <div class="chips" id="fullrow"><button id="full" type="button">Full tank</button><span class="note" style="align-self:center">Needed for mileage (km/l)</span></div>
+  <label class="lab">Note<input id="note" maxlength="80" autocomplete="off"></label>
+  <label class="lab">Date<input id="date" type="date"></label>
+  <div class="btns">
+    <button id="del" class="danger" hidden>Delete</button>
+    <button id="cancel">Cancel</button>
+    <button id="save" class="primary">Save</button>
+  </div>
+</div></div>
+
+<div class="sheet" id="menu" hidden><div class="panel">
+  <div id="cloud"></div>
+  <label class="lab">Bike name<input id="bname" maxlength="24" placeholder="Garage" autocomplete="off"></label>
+  <label class="lab">Service every (km)<input id="interval" inputmode="numeric" placeholder="e.g. 5000 (leave empty to turn off)" autocomplete="off"></label>
+  <div class="btns"><button id="expjson">Backup (JSON)</button><button id="expcsv">Export CSV</button></div>
+  <div class="btns"><button id="imp">Restore backup</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="note">Data is always saved on this phone first. Turn on cloud sync above to keep a copy online; without it, clearing site data can erase everything, so back up now and then.</p>
+  <div class="btns"><button id="closemenu" class="primary">Done</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(()=>{
+const KEY='garage.v1',GKEY='garage.gone.v1',SKEY='garage.set.v1';
+const TYPES={fuel:['Fuel','Fu','e.g. Indian Oil'],service:['Service','Sv','e.g. 3rd service'],repair:['Repair','Rp','e.g. chain and sprocket'],tyre:['Tyres','Ty','e.g. 2 tyres, front and rear'],other:['Other','Ot','e.g. insurance, accessories']};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const nk=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const nd=new Intl.NumberFormat('en-IN',{minimumFractionDigits:1,maximumFractionDigits:1});
+const money=n=>'₹'+nf.format(n);
+const fmtDate=d=>{const t=parse(d);return t.getDate()+' '+MON[t.getMonth()]+' '+t.getFullYear()};
+const r2=n=>Math.round(n*100)/100;
+let entries=[],gone={},set={interval:0,name:''},view='log',filter='all',period='year',cursor=new Date(),editing=null,form={type:'fuel',full:true},lastType='fuel';
+cursor.setHours(12,0,0,0);
+
+function load(){
+  try{entries=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(entries))entries=[]}catch(e){entries=[]}
+  try{gone=JSON.parse(localStorage.getItem(GKEY)||'{}')||{}}catch(e){gone={}}
+  try{set=Object.assign({interval:0,name:''},JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+  entries.forEach(e=>{if(!e.u)e.u=Number(e.id)||1});
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(entries));localStorage.setItem(GKEY,JSON.stringify(gone));localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){toast('Could not save')}}
+function save(){persist();pushLocal()}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)}
+
+/* ---------- derived numbers ---------- */
+const byRecent=(a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo||b.id-a.id;
+const lastOdo=()=>entries.reduce((m,e)=>Math.max(m,e.odo||0),0);
+// Full-to-full mileage: distance between two full-tank fills divided by all fuel added since the first of them.
+function mileage(list){
+  const f=list.filter(e=>e.type==='fuel'&&e.litres>0&&e.odo>=0).sort((a,b)=>a.odo-b.odo||a.date.localeCompare(b.date)||a.id-b.id);
+  const m=new Map();let base=null,acc=0;
+  f.forEach(e=>{
+    if(base===null){if(e.full){base=e.odo;acc=0}return}
+    acc+=e.litres;
+    if(e.full){const km=e.odo-base;if(km>0&&acc>0)m.set(e.id,{kmpl:km/acc,km,l:acc,date:e.date,odo:e.odo});base=e.odo;acc=0}
+  });
+  return m;
+}
+const avgOf=a=>{const km=a.reduce((x,v)=>x+v.km,0),l=a.reduce((x,v)=>x+v.l,0);return l>0?km/l:0};
+
+/* ---------- rendering ---------- */
+function row(e,mm){
+  const t=TYPES[e.type]||TYPES.other,m=mm.get(e.id);
+  const parts=[e.note?t[0]:null,nk.format(e.odo)+' km',fmtDate(e.date)];
+  if(e.type==='fuel'&&e.litres>0){parts.push(nf.format(e.litres)+' L');if(e.cost>0)parts.push('₹'+nf.format(r2(e.cost/e.litres))+'/L');if(m)parts.push(nd.format(m.kmpl)+' km/l')}
+  return `<button class="row" data-id="${e.id}"><span class="dot">${t[1]}</span><span class="t"><div>${esc(e.note||t[0])}</div><small>${esc(parts.filter(Boolean).join(' · '))}</small></span><span class="a">${money(e.cost)}</span></button>`;
+}
+function nextService(){
+  if(!(set.interval>0))return '';
+  const svc=entries.filter(e=>e.type==='service').sort((a,b)=>b.odo-a.odo)[0];
+  if(!svc)return `<div class="card pad due"><div class="cap">Service reminder</div><div class="note">On, every ${nk.format(set.interval)} km. Log a service to start the countdown.</div></div>`;
+  const due=svc.odo+set.interval,rem=due-lastOdo();
+  const cls=rem<0?'bad':rem<=500?'warn':'';
+  return `<div class="card pad due ${cls}"><div class="cap">Next service</div><div class="duebig">${rem<0?'Overdue by '+nk.format(-rem)+' km':nk.format(rem)+' km to go'}</div><div class="note">Due at ${nk.format(due)} km · last service at ${nk.format(svc.odo)} km</div></div>`;
+}
+function renderLog(){
+  const mm=mileage(entries),avg=avgOf([...mm.values()]);
+  const total=entries.reduce((a,e)=>a+e.cost,0);
+  $('#sum').innerHTML=`<div class="cap">Odometer</div><div class="big">${nk.format(lastOdo())} <span class="unit">km</span></div>
+    <div class="two"><div><span class="cap">Spent · all time</span><b>${money(total)}</b></div><div><span class="cap">Avg mileage</span><b>${avg?nd.format(avg)+' km/l':'—'}</b></div></div>`;
+  const chips=`<div class="chips fl">${['all',...Object.keys(TYPES)].map(k=>`<button data-f="${k}" class="${k===filter?'on':''}">${k==='all'?'All':TYPES[k][0]}</button>`).join('')}</div>`;
+  const list=entries.filter(e=>filter==='all'||e.type===filter).sort(byRecent);
+  let h='';
+  if(list.length){
+    const g={};list.forEach(e=>(g[e.date.slice(0,7)]=g[e.date.slice(0,7)]||[]).push(e));
+    h=Object.keys(g).sort().reverse().map(k=>{
+      const [y,m]=k.split('-'),tot=g[k].reduce((a,e)=>a+e.cost,0);
+      return `<div class="mh"><span>${MON[+m-1]} ${y}</span><span>${money(tot)}</span></div><div class="card">${g[k].map(e=>row(e,mm)).join('')}</div>`;
+    }).join('');
+  }else h=`<div class="empty">${entries.length?'Nothing under this filter.':'No entries yet.<br>Tap + to log fuel, a service or a repair.'}</div>`;
+  $('#content').innerHTML=nextService()+chips+h;
+}
+function odoAtOrBefore(end){return entries.filter(e=>e.date<=end).reduce((m,e)=>Math.max(m,e.odo),0)}
+function renderStats(){
+  const key=period==='month'?iso(cursor).slice(0,7):period==='year'?String(cursor.getFullYear()):'';
+  const label=period==='month'?MON[cursor.getMonth()]+' '+cursor.getFullYear():period==='year'?String(cursor.getFullYear()):'All time';
+  const start=period==='month'?key+'-01':period==='year'?key+'-01-01':'';
+  const end=period==='month'?key+'-31':period==='year'?key+'-12-31':'9999-12-31';
+  const list=entries.filter(e=>e.date.startsWith(key));
+  const spent=list.reduce((a,e)=>a+e.cost,0);
+  let dist=0;
+  if(list.length){
+    const before=start?entries.filter(e=>e.date<start):[];
+    const from=before.length?Math.max(...before.map(e=>e.odo)):Math.min(...list.map(e=>e.odo));
+    dist=odoAtOrBefore(end)-from;
+  }
+  const mm=mileage(entries),ints=list.filter(e=>mm.has(e.id)).sort((a,b)=>a.odo-b.odo).map(e=>({e,...mm.get(e.id)}));
+  const avg=avgOf(ints);
+  $('#sum').innerHTML=`<div class="cap">Spent</div><div class="big">${money(spent)}</div>
+    <div class="two"><div><span class="cap">Cost / km</span><b>${dist>0&&spent>0?'₹'+nf.format(r2(spent/dist)):'—'}</b></div><div><span class="cap">Avg mileage</span><b>${avg?nd.format(avg)+' km/l':'—'}</b></div><div><span class="cap">Distance</span><b>${dist>0?nk.format(dist)+' km':'—'}</b></div></div>`;
+  let h=`<div class="seg" id="pseg">${['month','year','all'].map(p=>`<button data-per="${p}" class="${p===period?'on':''}">${p==='all'?'All':p[0].toUpperCase()+p.slice(1)}</button>`).join('')}</div>
+    <div class="pn">${period==='all'?'':'<button data-p="-1" aria-label="Previous">‹</button>'}<span>${label}</span>${period==='all'?'':'<button data-p="1" aria-label="Next">›</button>'}</div>`;
+  if(!list.length)h+=`<div class="empty">Nothing logged in this period.</div>`;
+  else{
+    const cat={};list.forEach(e=>{const c=cat[e.type]=cat[e.type]||{s:0,n:0};c.s+=e.cost;c.n++});
+    const ce=Object.entries(cat).sort((a,b)=>b[1].s-a[1].s),mx=Math.max(1,...ce.map(x=>x[1].s));
+    h+=`<h3>Where it went</h3><div class="card">${ce.map(([k,v])=>`<div class="row" style="display:block"><div class="split"><span>${TYPES[k][0]} <span class="note">· ${v.n}</span></span><span>${money(v.s)}</span></div><div class="bar"><i style="width:${(v.s/mx*100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
+    const fu=list.filter(e=>e.type==='fuel'),fl=fu.filter(e=>e.litres>0);
+    if(fu.length){
+      const L=fl.reduce((a,e)=>a+e.litres,0),C=fl.reduce((a,e)=>a+e.cost,0);
+      h+=`<h3>Fuel</h3><div class="card pad" style="margin:0;display:grid;gap:8px">
+        <div class="split"><span>Fill-ups</span><span>${fu.length}</span></div>
+        <div class="split"><span>Fuel spent</span><span>${money(fu.reduce((a,e)=>a+e.cost,0))}</span></div>
+        <div class="split"><span>Litres</span><span>${L?nf.format(r2(L))+' L':'—'}</span></div>
+        <div class="split"><span>Avg price / litre</span><span>${L?'₹'+nf.format(r2(C/L)):'—'}</span></div></div>`;
+    }
+    if(ints.length){
+      const last=ints.slice(-10),mk=Math.max(...last.map(i=>i.kmpl));
+      h+=`<h3>Mileage, tank to tank</h3><div class="card">${last.map(i=>`<div class="row" style="display:block"><div class="split"><span class="note">${fmtDate(i.date)} · ${nk.format(i.odo)} km</span><span>${nd.format(i.kmpl)} km/l</span></div><div class="bar"><i style="width:${(i.kmpl/mk*100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
+    }else if(fu.length)h+=`<p class="note">Mileage needs two full-tank fills with litres entered. Tick "Full tank" when you fill to the brim.</p>`;
+  }
+  $('#content').innerHTML=h;
+}
+function render(){
+  $('#title').textContent=set.name||'Garage';
+  document.title=set.name||'Garage';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  view==='stats'?renderStats():view==='docs'?renderDocs():renderLog();
+}
+
+/* ---------- entry form ---------- */
+function drawForm(){
+  $('#tchips').innerHTML=Object.keys(TYPES).map(k=>`<button data-t="${k}" class="${k===form.type?'on':''}">${TYPES[k][0]}</button>`).join('');
+  const fuel=form.type==='fuel';
+  $('#litlab').hidden=!fuel;$('#fullrow').hidden=!fuel;
+  $('#full').classList.toggle('on',!!form.full);
+  $('#note').placeholder=TYPES[form.type][2];
+}
+function openSheet(e){
+  editing=e||null;
+  form={type:e?e.type:lastType,full:e?!!e.full:true};
+  $('#cost').value=e?e.cost:'';
+  const lo=lastOdo();
+  $('#odo').value=e?e.odo:(lo||'');
+  $('#litres').value=e&&e.litres?e.litres:'';
+  $('#note').value=e?e.note:'';
+  $('#date').value=e?e.date:iso(new Date());
+  $('#del').hidden=!e;
+  drawForm();$('#sheet').hidden=false;
+  setTimeout(()=>$('#cost').focus(),50);
+}
+function closeSheet(){$('#sheet').hidden=true;editing=null}
+const outOfOrder=(rec,skip)=>entries.some(e=>e.id!==skip&&((e.date<rec.date&&e.odo>rec.odo)||(e.date>rec.date&&e.odo<rec.odo)));
+function saveForm(){
+  const num=s=>parseFloat(String(s).replace(/,/g,''));
+  const costS=$('#cost').value.trim(),odoS=$('#odo').value.trim(),litS=$('#litres').value.trim(),date=$('#date').value;
+  const cost=num(costS),odo=Math.round(num(odoS)),fuel=form.type==='fuel';
+  if(!(cost>=0)){toast('Enter the cost');return}
+  if(!(odo>=0)||odoS===''){toast('Enter the odometer reading');return}
+  if(!date){toast('Pick a date');return}
+  let litres=0;
+  if(fuel&&litS!==''){litres=num(litS);if(!(litres>0)){toast('Litres must be more than 0');return}}
+  const rec={type:form.type,date,odo,cost:r2(cost),litres:litres?r2(litres):0,full:fuel&&litres>0?!!form.full:false,note:$('#note').value.trim(),u:Date.now()};
+  if(outOfOrder(rec,editing&&editing.id)&&!confirm('This odometer reading looks out of order compared with your other entries. Save anyway?'))return;
+  if(editing)Object.assign(editing,rec);else entries.push({id:Date.now(),...rec});
+  lastType=form.type;
+  save();closeSheet();render();
+}
+
+/* ---------- backup / export ---------- */
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const csvCell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+function exportCsv(){
+  const rows=['date,type,odometer_km,cost,litres,full_tank,note',...entries.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.odo-b.odo).map(e=>[e.date,e.type,e.odo,e.cost,e.litres||'',e.type==='fuel'&&e.litres?(e.full?'yes':'no'):'',csvCell(e.note)].join(','))];
+  download('garage-'+iso(new Date())+'.csv',rows.join('\n'),'text/csv');
+}
+const DRE=/^\d{4}-\d{2}-\d{2}$/;
+const fin=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+function cleanEntry(r,id,u){
+  if(!r||!TYPES[r.type]||!fin(Number(r.cost))||!fin(Number(r.odo))||!DRE.test(r.date||''))return null;
+  return {id,type:r.type,date:r.date,odo:Math.round(Number(r.odo)),cost:Number(r.cost),litres:Number(r.litres)>0?Number(r.litres):0,full:!!r.full&&Number(r.litres)>0,note:String(r.note||'').slice(0,80),u};
+}
+function importJson(file){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const d=JSON.parse(rd.result);
+      const arr=Array.isArray(d)?d:(Array.isArray(d.entries)?d.entries:[]);
+      const have=new Set(entries.map(e=>String(e.id)));
+      const add=arr.map((e,i)=>e&&cleanEntry(e,e.id||Date.now()+i,Number(e.u)||Date.now())).filter(e=>e&&!have.has(String(e.id)));
+      add.forEach(e=>delete gone['e_'+e.id]);
+      entries=entries.concat(add);
+      if(d&&d.set&&!(set.interval>0)&&Number(d.set.interval)>0)set.interval=Number(d.set.interval);
+      if(d&&d.set&&!set.name&&d.set.name)set.name=String(d.set.name).slice(0,24);
+      save();render();toast('Restored '+add.length+' entries');
+    }catch(e){toast('Not a valid backup file')}
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- cloud sync (Firebase), same pattern as the expense app ---------- */
+const FBV='10.14.1';
+let fb=null,fuser=null,unsub=null,cloudU={},syncMsg='',synced=false,initing=false;
+const cfgOn=()=>!!(window.LEDGER_FIREBASE&&window.LEDGER_FIREBASE.apiKey);
+const hm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
+async function cloudInit(){
+  if(!cfgOn()||fb||initing)return;
+  initing=true;
+  try{
+    if(!window.firebase){
+      if(!navigator.onLine){syncMsg='Offline. Sync resumes when you are back online.';drawCloud();return}
+      try{
+        const base='https://www.gstatic.com/firebasejs/'+FBV+'/';
+        await loadScript(base+'firebase-app-compat.js');
+        await Promise.all([loadScript(base+'firebase-auth-compat.js'),loadScript(base+'firebase-firestore-compat.js')]);
+      }catch(e){syncMsg='Could not load the sync library.';drawCloud();return}
+    }
+    try{
+      window.firebase.initializeApp(window.LEDGER_FIREBASE);
+      fb={auth:window.firebase.auth(),db:window.firebase.firestore()};
+      fb.auth.onAuthStateChanged(u=>{
+        if(u){
+          let last=null;try{last=localStorage.getItem('garage.uid')}catch(e){}
+          if(last&&last!==u.uid&&entries.length&&!confirm('This phone has data from a different account. Add it to this account?')){fb.auth.signOut();return}
+          try{localStorage.setItem('garage.uid',u.uid)}catch(e){}
+          fuser=u;startSync();
+        }else{fuser=null;stopSync()}
+        drawCloud();
+      });
+    }catch(e){fb=null;syncMsg='Sync setup error: '+(e.code||e.message)}
+  }finally{initing=false;drawCloud()}
+}
+const colRef=()=>fb.db.collection('users').doc(fuser.uid).collection('bike');
+function stopSync(){if(unsub){unsub();unsub=null}cloudU={};synced=false}
+function startSync(){
+  stopSync();syncMsg='Syncing…';
+  unsub=colRef().onSnapshot(snap=>{
+    let changed=false;
+    snap.docChanges().forEach(ch=>{if(ch.type!=='removed'&&applyRemote(ch.doc.id,ch.doc.data()))changed=true});
+    synced=true;
+    if(changed){persist();render()}
+    syncMsg='Synced '+hm();drawCloud();pushLocal();
+  },err=>{syncMsg='Sync error: '+(err.code||err.message);drawCloud()});
+}
+function applyRemote(docId,d){
+  if(!d||!/^e_/.test(docId))return false;
+  const rid=docId.slice(2),id=/^\d+$/.test(rid)?Number(rid):rid,u=Number(d.u)||0;
+  cloudU[docId]=Math.max(cloudU[docId]??-1,u);
+  const i=entries.findIndex(e=>String(e.id)===rid);
+  if(d.deleted){
+    gone[docId]=Math.max(gone[docId]||0,u);
+    if(i>=0&&(entries[i].u||0)<=u){entries.splice(i,1);return true}
+    return false;
+  }
+  if(docId in gone&&gone[docId]>=u)return false;
+  const rec=cleanEntry(d.r,id,u);
+  if(!rec)return false;
+  if(i<0){delete gone[docId];entries.push(rec);return true}
+  if((entries[i].u||0)<u){entries[i]=rec;delete gone[docId];return true}
+  return false;
+}
+function pushLocal(){
+  if(!fb||!fuser||!synced)return;
+  const col=colRef(),ops=[];
+  const add=(id,data,u)=>{if(u>(cloudU[id]??-1)){ops.push([id,data]);cloudU[id]=u}};
+  entries.forEach(r=>add('e_'+r.id,{u:r.u||0,deleted:false,r:JSON.parse(JSON.stringify(r))},r.u||0));
+  Object.keys(gone).forEach(id=>add(id,{u:gone[id],deleted:true},gone[id]));
+  for(let i=0;i<ops.length;i+=400){
+    const chunk=ops.slice(i,i+400),b=fb.db.batch();
+    chunk.forEach(([id,data])=>b.set(col.doc(id),data));
+    b.commit().then(()=>{syncMsg='Synced '+hm();drawCloud()}).catch(e=>{chunk.forEach(([id])=>delete cloudU[id]);syncMsg='Sync failed: '+(e.code||e.message);drawCloud()});
+  }
+}
+const authMsg=e=>{
+  const c=e&&e.code||'';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return 'Wrong email or password';
+  if(/email-already-in-use/.test(c))return 'Account exists. Use Sign in';
+  if(/weak-password/.test(c))return 'Password needs 6+ characters';
+  if(/popup-closed|cancelled-popup/.test(c))return 'Sign-in cancelled';
+  if(/unauthorized-domain/.test(c))return 'Add this site to Authorized domains in Firebase';
+  if(/operation-not-allowed/.test(c))return 'Enable this sign-in method in Firebase';
+  if(/network/.test(c))return 'No network';
+  return 'Sign-in failed'+(c?': '+c:'');
+};
+function drawCloud(){
+  const el=$('#cloud');if(!el)return;
+  if(!cfgOn()){el.innerHTML='<div class="note"><b>Cloud sync</b> is off. Add your Firebase config to config.js to turn it on. Data stays on this phone for now.</div>';return}
+  if(!fb){el.innerHTML=`<div class="note"><b>Cloud sync</b> ${esc(syncMsg||'is starting…')}</div><div class="btns"><button data-a="retry">Retry</button></div>`;return}
+  if(!fuser){el.innerHTML='<div class="note"><b>Cloud sync</b>: sign in to back up and sync across devices.</div><input id="cemail" type="email" placeholder="Email" autocomplete="email"><input id="cpass" type="password" placeholder="Password" autocomplete="current-password"><div class="btns"><button data-a="signin" class="primary">Sign in</button><button data-a="signup">Create account</button></div><div class="btns"><button data-a="google">Continue with Google</button></div>';return}
+  el.innerHTML=`<div class="note"><b>Cloud sync</b> on · ${esc(fuser.email||'signed in')}<br>${esc(syncMsg||'Syncing…')}</div><div class="btns"><button data-a="sync">Sync now</button><button data-a="signout">Sign out</button></div>`;
+}
+
+
+/* ---------- private documents (local-only IndexedDB; never cloud-synced) ---------- */
+const DOC_DB='garage-documents-v1',DOC_STORE='documents';
+let docDb=null,documents=[];
+const DOC_TYPES={licence:'Driving licence',rc:'Registration certificate (RC)',insurance:'Insurance',puc:'PUC',service:'Service record',other:'Other'};
+function openDocDb(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DOC_DB,1);
+    req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DOC_STORE))db.createObjectStore(DOC_STORE,{keyPath:'id'})};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+}
+function docRequest(mode,fn){
+  return new Promise((resolve,reject)=>{
+    const tx=docDb.transaction(DOC_STORE,mode),store=tx.objectStore(DOC_STORE);
+    let req;try{req=fn(store)}catch(e){reject(e);return}
+    tx.oncomplete=()=>resolve(req&&req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+}
+async function loadDocuments(){
+  try{if(!docDb)docDb=await openDocDb();documents=await docRequest('readonly',s=>s.getAll())||[];documents.sort((a,b)=>(b.added||0)-(a.added||0))}
+  catch(e){toast('Document storage is unavailable');documents=[]}
+}
+const docDate=d=>{if(!d)return '';const x=parse(d);return x.getDate()+' '+MON[x.getMonth()]+' '+x.getFullYear()};
+function daysToExpiry(d){if(!d)return null;const now=new Date();now.setHours(0,0,0,0);return Math.ceil((parse(d)-now)/86400000)}
+function expiryText(d){const n=daysToExpiry(d);if(n===null)return 'No expiry date';if(n<0)return 'Expired '+Math.abs(n)+' day(s) ago';if(n===0)return 'Expires today';return 'Expires in '+n+' day(s)'}
+function checkDocumentAlerts(){
+  const due=documents.filter(d=>d.expiry&&['licence','insurance','puc'].includes(d.type)&&daysToExpiry(d.expiry)<=30);
+  if(!due.length)return;
+  const today=iso(new Date()),key='garage.doc-alert.'+today;
+  if(localStorage.getItem(key))return;
+  const msg=due.length+' document expiry reminder(s): '+due.map(d=>DOC_TYPES[d.type]+' ('+expiryText(d.expiry)+')').join(', ');
+  toast(msg);
+  if('Notification' in window&&Notification.permission==='granted')new Notification('Garage · expiry reminder',{body:msg});
+  try{localStorage.setItem(key,'1')}catch(e){}
+}
+async function renderDocs(){
+  await loadDocuments();
+  const expiring=documents.filter(d=>d.expiry&&['licence','insurance','puc'].includes(d.type)&&daysToExpiry(d.expiry)<=30).sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  $('#sum').innerHTML='<div class="cap">Documents stored on this phone</div><div class="big">'+documents.length+' <span class="unit">files</span></div><div class="note">Private local storage · works offline · excluded from cloud sync</div>';
+  let h='<h3>Add a document</h3><div class="card pad docform">'+
+    '<label class="lab">Document type<select id="docType">'+Object.entries(DOC_TYPES).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
+    '<label class="lab">Document name<input id="docName" maxlength="60" placeholder="e.g. Bike insurance 2027"></label>'+
+    '<label class="lab">Expiry date <span class="note">(required for licence, insurance and PUC)</span><input id="docExpiry" type="date"></label>'+
+    '<label class="lab">PDF file<input id="docFile" type="file" accept="application/pdf,.pdf"></label>'+
+    '<div class="btns"><button id="saveDoc" class="primary">Save on this phone</button><button id="enableDocAlerts">Enable alerts</button></div>'+
+    '<p class="note">PDFs are stored in this browser on this device only. Do not clear the app/site storage unless you have exported a documents backup.</p></div>';
+  if(expiring.length){
+    h+='<h3>Expiry reminders</h3><div class="card pad expiry '+(daysToExpiry(expiring[0].expiry)<0?'bad':'')+'">'+expiring.map(d=>'<div class="split"><span>'+esc(DOC_TYPES[d.type])+' · '+esc(d.name)+'</span><b>'+esc(expiryText(d.expiry))+'</b></div>').join('<div style="height:9px"></div>')+'</div>';
+  }
+  h+='<h3>Your documents</h3><div class="btns"><button id="backupDocs">Documents backup</button><button id="restoreDocs">Restore documents</button></div><input type="file" id="docBackupFile" accept=".json,application/json" hidden>';
+  if(!documents.length)h+='<div class="empty">No documents saved yet.</div>';
+  else h+='<div class="card">'+documents.map(d=>'<div class="docrow"><div class="docmeta"><b>'+esc(d.name)+'</b><small>'+esc(DOC_TYPES[d.type]||'Other')+' · '+(d.expiry?esc(expiryText(d.expiry)):'No expiry date')+' · '+(d.size/1024/1024).toFixed(1)+' MB</small></div><div class="docactions"><button data-doc-open="'+esc(d.id)+'">Open</button><button data-doc-delete="'+esc(d.id)+'">Delete</button></div></div>').join('')+'</div>';
+  $('#content').innerHTML=h;
+}
+function saveDocument(){
+  const type=$('#docType').value,name=$('#docName').value.trim()||DOC_TYPES[type],expiry=$('#docExpiry').value,file=$('#docFile').files[0];
+  if(!file){toast('Choose a PDF file');return}
+  if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){toast('Only PDF files are supported');return}
+  if(['licence','insurance','puc'].includes(type)&&!expiry){toast('Add the expiry date');return}
+  const rec={id:'d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),name,type,expiry,mime:'application/pdf',size:file.size,blob:file,added:Date.now()};
+  docRequest('readwrite',s=>s.put(rec)).then(async()=>{toast('Document saved on this phone');await renderDocs();checkDocumentAlerts()}).catch(()=>toast('Could not save document. Check phone storage space.'));
+}
+function openDocument(id){
+  const d=documents.find(x=>x.id===id);if(!d)return;
+  const url=URL.createObjectURL(d.blob),a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function deleteDocument(id){
+  const d=documents.find(x=>x.id===id);if(!d||!confirm('Delete "'+d.name+'"?'))return;
+  await docRequest('readwrite',s=>s.delete(id));await renderDocs();toast('Document deleted');
+}
+function blobToDataUrl(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
+async function backupDocuments(){
+  try{
+    const data=[];for(const d of documents)data.push({id:d.id,name:d.name,type:d.type,expiry:d.expiry,mime:d.mime,size:d.size,added:d.added,data:await blobToDataUrl(d.blob)});
+    download('garage-documents-backup-'+iso(new Date())+'.json',JSON.stringify({app:'garage-documents',v:1,documents:data}), 'application/json');
+    toast('Documents backup created');
+  }catch(e){toast('Could not create documents backup')}
+}
+async function restoreDocuments(file){
+  try{
+    const raw=JSON.parse(await file.text());if(raw.app!=='garage-documents'||!Array.isArray(raw.documents))throw new Error('format');
+    let count=0;
+    for(const d of raw.documents){
+      if(!d||typeof d.data!=='string'||!d.data.startsWith('data:application/pdf;base64,'))continue;
+      const blob=await (await fetch(d.data)).blob();
+      await docRequest('readwrite',s=>s.put({id:d.id||('d_'+Date.now()+'_'+count),name:String(d.name||'Restored document').slice(0,60),type:DOC_TYPES[d.type]?d.type:'other',expiry:DRE.test(d.expiry||'')?d.expiry:'',mime:'application/pdf',size:blob.size,blob,added:Number(d.added)||Date.now()}));count++;
+    }
+    await renderDocs();toast('Restored '+count+' document(s)');
+  }catch(e){toast('Invalid or unreadable documents backup')}
+}
+
+/* ---------- wiring ---------- */
+function shiftP(d){const y=cursor.getFullYear(),m=cursor.getMonth();cursor=period==='month'?new Date(y,m+d,1,12):new Date(y+d,0,1,12);render()}
+$('#fab').onclick=()=>openSheet();
+$('#cancel').onclick=closeSheet;
+$('#save').onclick=saveForm;
+$('#del').onclick=()=>{if(editing&&confirm('Delete this entry?')){gone['e_'+editing.id]=Date.now();entries=entries.filter(e=>e!==editing);save();closeSheet();render()}};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#tchips').onclick=e=>{const b=e.target.closest('button');if(b){form.type=b.dataset.t;drawForm()}};
+$('#full').onclick=()=>{form.full=!form.full;drawForm()};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
+$('#content').onclick=e=>{
+  const open=e.target.closest('[data-doc-open]');if(open){openDocument(open.dataset.docOpen);return}
+  const deldoc=e.target.closest('[data-doc-delete]');if(deldoc){deleteDocument(deldoc.dataset.docDelete);return}
+  if(e.target.id==='saveDoc'){saveDocument();return}
+  if(e.target.id==='backupDocs'){backupDocuments();return}
+  if(e.target.id==='restoreDocs'){$('#docBackupFile').click();return}
+  if(e.target.id==='enableDocAlerts'){
+    if(!('Notification' in window)){toast('Notifications are not supported by this browser');return}
+    Notification.requestPermission().then(p=>toast(p==='granted'?'Expiry notifications enabled':'Notification permission not granted'));return;
+  }
+  if(e.target.id==='docBackupFile')return;
+  const r=e.target.closest('[data-id]');if(r){const t=entries.find(x=>String(x.id)===r.dataset.id);if(t)openSheet(t);return}
+  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
+  const p=e.target.closest('[data-per]');if(p){period=p.dataset.per;render();return}
+  const n=e.target.closest('[data-p]');if(n)shiftP(Number(n.dataset.p));
+};
+$('#content').onchange=e=>{if(e.target.id==='docBackupFile'&&e.target.files[0])restoreDocuments(e.target.files[0])};
+$('#more').onclick=()=>{$('#bname').value=set.name||'';$('#interval').value=set.interval||'';drawCloud();$('#menu').hidden=false};
+$('#closemenu').onclick=()=>$('#menu').hidden=true;
+$('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').hidden=true};
+$('#bname').onchange=e=>{set.name=e.target.value.trim().slice(0,24);persist();render()};
+$('#interval').onchange=e=>{const v=parseInt(String(e.target.value).replace(/,/g,''),10);set.interval=v>0?v:0;persist();render()};
+$('#expjson').onclick=()=>download('garage-backup-'+iso(new Date())+'.json',JSON.stringify({app:'garage',v:1,entries,set},null,1),'application/json');
+$('#expcsv').onclick=exportCsv;
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{if(e.target.files[0])importJson(e.target.files[0]);e.target.value=''};
+$('#cloud').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const a=b.dataset.a;
+  try{
+    if(a==='retry')await cloudInit();
+    else if(a==='signin')await fb.auth.signInWithEmailAndPassword($('#cemail').value.trim(),$('#cpass').value);
+    else if(a==='signup')await fb.auth.createUserWithEmailAndPassword($('#cemail').value.trim(),$('#cpass').value);
+    else if(a==='google')await fb.auth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider());
+    else if(a==='sync'){startSync();toast('Syncing…')}
+    else if(a==='signout'){await fb.auth.signOut();toast('Signed out. Data stays on this phone')}
+  }catch(err){toast(authMsg(err))}
+};
+
+load();render();cloudInit();loadDocuments().then(checkDocumentAlerts);
+window.addEventListener('online',()=>{if(fb&&fuser)startSync();else cloudInit()});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__garage={get entries(){return entries},get gone(){return gone},get cloud(){return {fb,fuser,cloudU,synced}},mileage,openSheet,saveForm,render,setView:v=>{view=v;render()},setPeriod:(p,d)=>{period=p;if(d)cursor=parse(d);render()},get set(){return set}};
+})();
+</script>
+</body>
+</html>
