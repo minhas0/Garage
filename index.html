@@ -91,11 +91,8 @@ label.lab input{text-transform:none;letter-spacing:0;font-size:16px;color:var(--
 <div class="sheet" id="sheet" hidden><div class="panel">
   <div class="chips" id="tchips"></div>
   <label class="lab">Cost (₹)<input id="cost" inputmode="decimal" placeholder="0" autocomplete="off"></label>
-  <div class="grid2">
-    <label class="lab">Odometer (km)<input id="odo" inputmode="numeric" placeholder="0" autocomplete="off"></label>
-    <label class="lab" id="litlab">Litres<input id="litres" inputmode="decimal" placeholder="optional" autocomplete="off"></label>
-  </div>
-  <div class="chips" id="fullrow"><button id="full" type="button">Full tank</button><span class="note" style="align-self:center">Needed for mileage (km/l)</span></div>
+  <label class="lab">Odometer (km)<input id="odo" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+  <div class="note" id="calc" hidden></div>
   <label class="lab">Note<input id="note" maxlength="80" autocomplete="off"></label>
   <label class="lab">Date<input id="date" type="date"></label>
   <div class="btns">
@@ -108,6 +105,7 @@ label.lab input{text-transform:none;letter-spacing:0;font-size:16px;color:var(--
 <div class="sheet" id="menu" hidden><div class="panel">
   <div id="cloud"></div>
   <label class="lab">Bike name<input id="bname" maxlength="24" placeholder="Garage" autocomplete="off"></label>
+  <label class="lab">Petrol price (₹/L)<input id="pprice" inputmode="decimal" placeholder="114" autocomplete="off"></label>
   <label class="lab">Service every (km)<input id="interval" inputmode="numeric" placeholder="e.g. 5000 (leave empty to turn off)" autocomplete="off"></label>
   <div class="btns"><button id="expjson">Backup (JSON)</button><button id="expcsv">Export CSV</button></div>
   <div class="btns"><button id="imp">Restore backup</button></div>
@@ -134,13 +132,13 @@ const nd=new Intl.NumberFormat('en-IN',{minimumFractionDigits:1,maximumFractionD
 const money=n=>'₹'+nf.format(n);
 const fmtDate=d=>{const t=parse(d);return t.getDate()+' '+MON[t.getMonth()]+' '+t.getFullYear()};
 const r2=n=>Math.round(n*100)/100;
-let entries=[],gone={},set={interval:0,name:''},view='log',filter='all',period='year',cursor=new Date(),editing=null,form={type:'fuel',full:true},lastType='fuel';
+let entries=[],gone={},set={interval:0,name:'',price:114},view='log',filter='all',period='year',cursor=new Date(),editing=null,form={type:'fuel'},lastType='fuel';
 cursor.setHours(12,0,0,0);
 
 function load(){
   try{entries=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(entries))entries=[]}catch(e){entries=[]}
   try{gone=JSON.parse(localStorage.getItem(GKEY)||'{}')||{}}catch(e){gone={}}
-  try{set=Object.assign({interval:0,name:''},JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+  try{set=Object.assign({interval:0,name:'',price:114},JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
   entries.forEach(e=>{if(!e.u)e.u=Number(e.id)||1});
 }
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(entries));localStorage.setItem(GKEY,JSON.stringify(gone));localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){toast('Could not save')}}
@@ -150,15 +148,15 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('sh
 /* ---------- derived numbers ---------- */
 const byRecent=(a,b)=>b.date.localeCompare(a.date)||b.odo-a.odo||b.id-a.id;
 const lastOdo=()=>entries.reduce((m,e)=>Math.max(m,e.odo||0),0);
-// Full-to-full mileage: distance between two full-tank fills divided by all fuel added since the first of them.
+// Mileage: (this fuel entry's odometer - previous fuel entry's odometer) / litres of this entry.
 function mileage(list){
-  const f=list.filter(e=>e.type==='fuel'&&e.litres>0&&e.odo>=0).sort((a,b)=>a.odo-b.odo||a.date.localeCompare(b.date)||a.id-b.id);
-  const m=new Map();let base=null,acc=0;
-  f.forEach(e=>{
-    if(base===null){if(e.full){base=e.odo;acc=0}return}
-    acc+=e.litres;
-    if(e.full){const km=e.odo-base;if(km>0&&acc>0)m.set(e.id,{kmpl:km/acc,km,l:acc,date:e.date,odo:e.odo});base=e.odo;acc=0}
-  });
+  const f=list.filter(e=>e.type==='fuel'&&e.litres>0&&e.odo>=0)
+    .sort((a,b)=>a.odo-b.odo||a.date.localeCompare(b.date)||a.id-b.id);
+  const m=new Map();
+  for(let i=1;i<f.length;i++){
+    const km=f[i].odo-f[i-1].odo;
+    if(km>0)m.set(f[i].id,{kmpl:km/f[i].litres,km,l:f[i].litres,date:f[i].date,odo:f[i].odo});
+  }
   return m;
 }
 const avgOf=a=>{const km=a.reduce((x,v)=>x+v.km,0),l=a.reduce((x,v)=>x+v.l,0);return l>0?km/l:0};
@@ -231,8 +229,8 @@ function renderStats(){
     }
     if(ints.length){
       const last=ints.slice(-10),mk=Math.max(...last.map(i=>i.kmpl));
-      h+=`<h3>Mileage, tank to tank</h3><div class="card">${last.map(i=>`<div class="row" style="display:block"><div class="split"><span class="note">${fmtDate(i.date)} · ${nk.format(i.odo)} km</span><span>${nd.format(i.kmpl)} km/l</span></div><div class="bar"><i style="width:${(i.kmpl/mk*100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
-    }else if(fu.length)h+=`<p class="note">Mileage needs two full-tank fills with litres entered. Tick "Full tank" when you fill to the brim.</p>`;
+      h+=`<h3>Mileage, fill to fill</h3><div class="card">${last.map(i=>`<div class="row" style="display:block"><div class="split"><span class="note">${fmtDate(i.date)} · ${nk.format(i.odo)} km</span><span>${nd.format(i.kmpl)} km/l</span></div><div class="bar"><i style="width:${(i.kmpl/mk*100).toFixed(1)}%"></i></div></div>`).join('')}</div>`;
+    }else if(fu.length)h+=`<p class="note">Mileage needs two fuel entries.</p>`;
   }
   $('#content').innerHTML=h;
 }
@@ -246,18 +244,25 @@ function render(){
 /* ---------- entry form ---------- */
 function drawForm(){
   $('#tchips').innerHTML=Object.keys(TYPES).map(k=>`<button data-t="${k}" class="${k===form.type?'on':''}">${TYPES[k][0]}</button>`).join('');
-  const fuel=form.type==='fuel';
-  $('#litlab').hidden=!fuel;$('#fullrow').hidden=!fuel;
-  $('#full').classList.toggle('on',!!form.full);
   $('#note').placeholder=TYPES[form.type][2];
+  calcPreview();
+}
+// Live preview: litres = cost / current petrol price; km/L from the previous fuel entry's odometer.
+function calcPreview(){
+  const el=$('#calc'),num=s=>parseFloat(String(s).replace(/,/g,''));
+  const cost=num($('#cost').value),odo=num($('#odo').value),p=set.price>0?set.price:114;
+  if(form.type!=='fuel'||!(cost>0)){el.hidden=true;return}
+  const L=cost/p;
+  const prev=entries.filter(e=>e.type==='fuel'&&e.litres>0&&e!==editing&&e.odo<odo).reduce((m,e)=>Math.max(m,e.odo),-1);
+  el.textContent=nd.format(L)+' L at ₹'+nf.format(p)+'/L'+(prev>=0&&odo>prev?' · '+nd.format((odo-prev)/L)+' km/L':'');
+  el.hidden=false;
 }
 function openSheet(e){
   editing=e||null;
-  form={type:e?e.type:lastType,full:e?!!e.full:true};
+  form={type:e?e.type:lastType};
   $('#cost').value=e?e.cost:'';
   const lo=lastOdo();
   $('#odo').value=e?e.odo:(lo||'');
-  $('#litres').value=e&&e.litres?e.litres:'';
   $('#note').value=e?e.note:'';
   $('#date').value=e?e.date:iso(new Date());
   $('#del').hidden=!e;
@@ -268,14 +273,18 @@ function closeSheet(){$('#sheet').hidden=true;editing=null}
 const outOfOrder=(rec,skip)=>entries.some(e=>e.id!==skip&&((e.date<rec.date&&e.odo>rec.odo)||(e.date>rec.date&&e.odo<rec.odo)));
 function saveForm(){
   const num=s=>parseFloat(String(s).replace(/,/g,''));
-  const costS=$('#cost').value.trim(),odoS=$('#odo').value.trim(),litS=$('#litres').value.trim(),date=$('#date').value;
+  const costS=$('#cost').value.trim(),odoS=$('#odo').value.trim(),date=$('#date').value;
   const cost=num(costS),odo=Math.round(num(odoS)),fuel=form.type==='fuel';
   if(!(cost>=0)){toast('Enter the cost');return}
   if(!(odo>=0)||odoS===''){toast('Enter the odometer reading');return}
   if(!date){toast('Pick a date');return}
   let litres=0;
-  if(fuel&&litS!==''){litres=num(litS);if(!(litres>0)){toast('Litres must be more than 0');return}}
-  const rec={type:form.type,date,odo,cost:r2(cost),litres:litres?r2(litres):0,full:fuel&&litres>0?!!form.full:false,note:$('#note').value.trim(),u:Date.now()};
+  if(fuel&&cost>0){
+    litres=(editing&&editing.litres>0&&editing.cost===r2(cost))
+      ?editing.litres
+      :cost/(set.price>0?set.price:114);
+  }
+  const rec={type:form.type,date,odo,cost:r2(cost),litres:litres?r2(litres):0,full:false,note:$('#note').value.trim(),u:Date.now()};
   if(outOfOrder(rec,editing&&editing.id)&&!confirm('This odometer reading looks out of order compared with your other entries. Save anyway?'))return;
   if(editing)Object.assign(editing,rec);else entries.push({id:Date.now(),...rec});
   lastType=form.type;
@@ -510,7 +519,7 @@ $('#save').onclick=saveForm;
 $('#del').onclick=()=>{if(editing&&confirm('Delete this entry?')){gone['e_'+editing.id]=Date.now();entries=entries.filter(e=>e!==editing);save();closeSheet();render()}};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('#tchips').onclick=e=>{const b=e.target.closest('button');if(b){form.type=b.dataset.t;drawForm()}};
-$('#full').onclick=()=>{form.full=!form.full;drawForm()};
+['#cost','#odo'].forEach(s=>$(s).oninput=calcPreview);
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
 $('#content').onclick=e=>{
   const open=e.target.closest('[data-doc-open]');if(open){openDocument(open.dataset.docOpen);return}
@@ -529,10 +538,14 @@ $('#content').onclick=e=>{
   const n=e.target.closest('[data-p]');if(n)shiftP(Number(n.dataset.p));
 };
 $('#content').onchange=e=>{if(e.target.id==='docBackupFile'&&e.target.files[0])restoreDocuments(e.target.files[0])};
-$('#more').onclick=()=>{$('#bname').value=set.name||'';$('#interval').value=set.interval||'';drawCloud();$('#menu').hidden=false};
+$('#more').onclick=()=>{$('#bname').value=set.name||'';$('#pprice').value=set.price||114;$('#interval').value=set.interval||'';drawCloud();$('#menu').hidden=false};
 $('#closemenu').onclick=()=>$('#menu').hidden=true;
 $('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').hidden=true};
 $('#bname').onchange=e=>{set.name=e.target.value.trim().slice(0,24);persist();render()};
+$('#pprice').onchange=e=>{
+  const v=parseFloat(String(e.target.value).replace(/,/g,''));
+  set.price=v>0?v:114;e.target.value=set.price;persist();calcPreview();
+};
 $('#interval').onchange=e=>{const v=parseInt(String(e.target.value).replace(/,/g,''),10);set.interval=v>0?v:0;persist();render()};
 $('#expjson').onclick=()=>download('garage-backup-'+iso(new Date())+'.json',JSON.stringify({app:'garage',v:1,entries,set},null,1),'application/json');
 $('#expcsv').onclick=exportCsv;
