@@ -2,7 +2,7 @@ const C = 'garage-v3';
 const ASSETS = ['./', 'index.html', 'config.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(C).then(c => c.addAll(ASSETS.map(a => new Request(a, {cache: 'reload'})))));
   self.skipWaiting();
 });
 
